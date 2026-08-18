@@ -12,7 +12,7 @@ without key collisions.
 |---|---|---|
 | `id` | TEXT PK | uuid |
 | `name` | TEXT | e.g. "Cable Row – Wide Grip" |
-| `primaryMuscle` | TEXT | enum-backed: chest, back, quads, hamstrings, glutes, shoulders, biceps, triceps, forearms, calves, abs, neck, fullBody |
+| `primaryMuscle` | TEXT | enum-backed: chest, lats, upperBack, lowerBack, traps, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, abs, neck, fullBody |
 | `secondaryMuscles` | TEXT | JSON array of the same enum |
 | `equipment` | TEXT | barbell, dumbbell, machine, cable, bodyweight, kettlebell, band, other |
 | `instructions` | TEXT? | free text |
@@ -22,6 +22,7 @@ without key collisions.
 | `incrementKg` | REAL? | overrides the global progression increment |
 | `seedKey` | TEXT? UNIQUE | stable key for seeded exercises; null for custom |
 | `isCustom` | BOOL | |
+| `isUserModified` | BOOL | set when a user edits a seeded exercise; pins it against seed refreshes |
 | `isArchived` | BOOL | hidden from pickers, history preserved |
 
 Indexes: `name`, `primaryMuscle`, `isArchived`.
@@ -83,19 +84,32 @@ the weight), `maxSetVolume`, `maxSessionVolume`.
 
 ### Estimated 1RM
 Epley by default: `weight × (1 + reps / 30)`, returning `weight` exactly when
-`reps == 1`. Brzycki available as a setting. The formula used is a display concern —
+`reps == 1`. Brzycki (`weight × 36 / (37 - reps)`) available as a setting. The
+two agree exactly at 10 reps; below that Brzycki reads lower and above it
+higher, so switching the setting can reorder a user's 1RM records. Neither is
+evaluated past 30 reps — Brzycki's denominator reaches zero at 37, and both are
+guesswork long before that. The formula used is a display concern —
 only raw weight and reps are stored, so switching formulas retroactively recomputes
 every chart and PR.
 
 ### Progression suggestion
 Pure function, no AI, no stored state:
 
-> If every non-warm-up set of the last session for this exercise met or exceeded its
+> If every `normal` set of the last session for this exercise met or exceeded its
 > target reps at the same weight, suggest `lastWeight + increment`, where increment is
-> the per-exercise override, else the per-equipment default (barbell 2.5 kg,
-> dumbbell 2 kg, machine/cable 5 kg, bodyweight 0). Otherwise repeat last weight.
+> the per-exercise override, else the per-equipment default (barbell and cable 2.5 kg,
+> dumbbell 2 kg, kettlebell 4 kg, machine 5 kg, bodyweight and bands 0).
+> Otherwise repeat last weight.
 
-Rounded to the nearest plate-friendly step for the display unit.
+Three cases fall outside that: a session whose working sets used *different*
+loads (a ramp) suggests the heaviest of them and holds; equipment with no
+meaningful increment holds the load and progresses by reps; and a session with
+no usable working sets produces no suggestion at all rather than a guess.
+
+`targetReps` is resolved by the caller through the chain: the routine's target
+rep maximum, else the exercise default, else the global `defaultTargetReps`
+setting. Suggestions are rounded to a plate-friendly step for the display unit
+at render time, not in the rule.
 
 ## Body tracking
 
@@ -109,9 +123,16 @@ daily and a tape measure monthly without empty columns.
 
 ## Settings
 
-Key-value table, typed accessors: `weightUnit` (kg|lb), `lengthUnit` (cm|in),
-`defaultRestSeconds`, `restTimerAutoStart`, `restTimerSound`, `e1rmFormula`,
-`themeMode`, `firstDayOfWeek`, `seedVersion`.
+Key-value table read through a typed `AppSettingsSnapshot`: `weightUnit`
+(kg|lb), `lengthUnit` (cm|in), `defaultRestSeconds`, `restTimerAutoStart`,
+`restTimerSound`, `e1rmFormula`, `themeMode`, `firstDayOfWeek`,
+`defaultTargetReps`, `seedVersion`.
+
+Only values that differ from their default are stored, so a fresh install has
+an empty settings table and later changes to a default still reach existing
+users. Any value the build cannot parse falls back to the default rather than
+throwing — a backup written by a newer version must not break the settings
+screen of an older one.
 
 ## Export format
 

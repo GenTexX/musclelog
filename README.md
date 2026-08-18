@@ -6,11 +6,25 @@ devices by exporting a file and importing it on the other side.
 
 ## Status
 
-Planning complete, implementation starting. See:
+**M0 (foundation) complete.** The database, seed import, unit handling, 1RM and
+progression rules, theming and navigation shell are in place and tested; the
+feature tabs are placeholders naming the milestone that fills them.
 
 - [`docs/decisions.md`](docs/decisions.md) — what we chose and why
 - [`docs/data-model.md`](docs/data-model.md) — schema, derived values, export format
 - [`docs/roadmap.md`](docs/roadmap.md) — milestones
+
+## Setup
+
+Generated code (drift's `*.g.dart`) is not committed, so a fresh clone needs one
+extra step:
+
+```sh
+flutter pub get
+dart run build_runner build     # re-run after any change to a table definition
+flutter test
+flutter run
+```
 
 ## Stack
 

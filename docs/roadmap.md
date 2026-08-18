@@ -4,12 +4,16 @@ Eight milestones. Every one of them ends with an app you can take to the gym —
 scope grows, but it is never in a broken half-state. Feature numbers in brackets refer
 to the original 20-feature list.
 
-## M0 — Foundation
-Flutter project scaffold, drift schema and migrations, seed-import logic, settings
-store, unit conversion + formatting helpers, theming (dark-first), navigation shell.
-Unit tests for conversion, e1RM, and the seed importer.
+## M0 — Foundation ✅
+Flutter project scaffold, drift schema with indexes and foreign-key enforcement,
+versioned seed import, settings store, unit conversion and formatting helpers,
+1RM and progression rules, dark-first theming, and the navigation shell. 76 tests
+covering conversion round-trips, both 1RM formulas, the progression rule's edge
+cases, the seed importer's preserve-user-edits contract, schema integrity, and a
+settings screen that exercises the stack end to end.
 
-*No user-visible features — the only milestone that ends without a usable app.*
+*The only milestone that ends without a usable app — the tabs are placeholders
+that name the milestone which fills them.*
 
 ## M1 — Log a workout `[1] [2] [4-partial] [5] [6] [14]`
 Exercise library screen with search and muscle/equipment filters. Create a custom
